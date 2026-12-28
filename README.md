@@ -28,6 +28,19 @@ The demo handles five requests:
 | 21:00, outside visiting hours | Other times offered |
 | "Saturday", with no time | Asks for a date and time |
 
+## Code
+
+| File | What it does |
+| --- | --- |
+| [workflow.json](workflow.json) | The n8n workflow, ready to import |
+| [site_visit_booking.py](site_visit_booking.py) | The same steps in Python |
+| [test_site_visit_booking.py](test_site_visit_booking.py) | Tests |
+
+```bash
+python site_visit_booking.py
+python -m unittest
+```
+
 ## Try it
 
 1. In n8n, create a workflow and choose **Import from file**.
