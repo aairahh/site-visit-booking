@@ -1,0 +1,23 @@
+{
+  "id": "demoSiteVisit001",
+  "name": "Site visit booking (demo)",
+  "nodes": [
+    {"id": "note", "name": "Note", "type": "n8n-nodes-base.stickyNote", "typeVersion": 1, "position": [-40, -200], "parameters": {"content": "## Demo calendar\nTo go live, replace **Busy times** with a Google Calendar read, and make **Confirm visit** create the event before the message is sent.", "width": 420, "height": 160}},
+    {"id": "run-demo", "name": "Run demo", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 0], "parameters": {}},
+    {"id": "sample-requests", "name": "Sample requests", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [200, 0], "parameters": {"jsCode": "return [\n  { name: 'Asha Demo', slot: '2027-01-09T11:00' },\n  { name: 'Ravi Demo', slot: '2027-01-09T15:00' },\n  { name: 'Meera Demo', slot: '2027-01-09T21:00' },\n  { name: 'Kabir Demo', slot: 'Saturday' },\n  { name: 'Tara Demo', slot: '2027-01-09T15:00' },\n].map((json) => ({ json }));"}},
+    {"id": "busy-times", "name": "Busy times", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [400, 0], "parameters": {"jsCode": "const busy = ['2027-01-09T11:00', '2027-01-09T12:00'];\nreturn $input.all().map(({ json }) => ({ json: { ...json, busy } }));"}},
+    {"id": "check-request", "name": "Check request", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [600, 0], "parameters": {"jsCode": "// Visits start on the hour, from 10:00 to 17:00.\nconst OPEN = 10, LAST = 17;\nconst taken = new Set($input.first().json.busy);\nconst at = (day, hour) => `${day}T${String(hour).padStart(2, '0')}:00`;\nreturn $input.all().map(({ json: { name, slot } }) => {\n  const match = /^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}):00$/.exec(slot);\n  if (!match) return { json: { name, slot, booked: false, problem: 'date or time not understood', options: [] } };\n  const [, day, hour] = match;\n  const free = [];\n  for (let h = OPEN; h <= LAST; h++) if (!taken.has(at(day, h))) free.push(at(day, h));\n  const booked = free.includes(slot);\n  if (booked) taken.add(slot); // the next person cannot take the same slot\n  const outside = Number(hour) < OPEN || Number(hour) > LAST;\n  const problem = booked ? null : outside ? 'outside visiting hours' : 'slot is taken';\n  return { json: { name, slot, booked, problem, options: booked ? [] : free.slice(0, 3) } };\n});"}},
+    {"id": "slot-booked", "name": "Slot booked?", "type": "n8n-nodes-base.if", "typeVersion": 2.2, "position": [800, 0], "parameters": {"conditions": {"options": {"caseSensitive": true, "typeValidation": "strict", "version": 2}, "combinator": "and", "conditions": [{"id": "1", "leftValue": "={{ $json.booked }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}]}}},
+    {"id": "confirm-visit", "name": "Confirm visit", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1020, -100], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { ...json, message: `Your visit is booked for ${json.slot.replace('T', ' at ')}.` } }));"}},
+    {"id": "offer-other-times", "name": "Offer other times", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1020, 100], "parameters": {"jsCode": "return $input.all().map(({ json }) => ({ json: { ...json,\n  message: json.options.length\n    ? `That time does not work: ${json.problem}. Free times: ${json.options.map((o) => o.replace('T', ' at ')).join(', ')}.`\n    : 'Please send a date and a time, for example 9 January at 3 pm.' } }));"}}
+  ],
+  "connections": {
+    "Run demo": {"main": [[{"node": "Sample requests", "type": "main", "index": 0}]]},
+    "Sample requests": {"main": [[{"node": "Busy times", "type": "main", "index": 0}]]},
+    "Busy times": {"main": [[{"node": "Check request", "type": "main", "index": 0}]]},
+    "Check request": {"main": [[{"node": "Slot booked?", "type": "main", "index": 0}]]},
+    "Slot booked?": {"main": [[{"node": "Confirm visit", "type": "main", "index": 0}], [{"node": "Offer other times", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}
