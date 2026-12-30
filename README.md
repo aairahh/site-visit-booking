@@ -2,6 +2,8 @@
 
 An n8n workflow that books property visits, avoids double bookings and offers other times when a slot is taken.
 
+**Recording of the live workflows (57 seconds):** https://drive.google.com/file/d/1QkWl4fH8sqKmU0Cq-NaUB4GLeeg2d5Y2/view
+
 ## How it works
 
 ```mermaid
